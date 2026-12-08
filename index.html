@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DSH</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;
+    font-family:-apple-system,system-ui,sans-serif}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:14px;padding:24px;box-sizing:border-box}
+  .spin{width:34px;height:34px;border:3px solid #30363d;border-top-color:#58a6ff;
+    border-radius:50%;animation:r 900ms linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+  p{font-size:15px;color:#8b949e;margin:0;text-align:center}
+  code{color:#58a6ff;font-size:13px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="spin"></div>
+  <p id="msg">正在找今天的地址…</p>
+  <p><code id="shown"></code></p>
+</div>
+<script>
+// 第一阶段：先把链路打通。目标域名先写死，等中继做出 /today 再改成动态读取。
+var FALLBACK = 'https://2ecce5c7.r41.cpolar.top/web/';
+var TODAY_API = 'https://2ecce5c7.r41.cpolar.top/today';
+
+function go(url){
+  document.getElementById('shown').textContent = url;
+  location.replace(url);
+}
+
+// 没有 /today 时不拖时间，直接跳兜底
+if (typeof fetch !== 'function') { go(FALLBACK); }
+else {
+  var done = false;
+  function fire(u){ if (done) return; done = true; go(u); }
+  setTimeout(function(){ fire(FALLBACK); }, 1200);
+  fetch(TODAY_API, {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){
+      if (j && j.url) fire(j.url);
+      else if (j && j.domain) fire('https://' + j.domain + '/web/');
+      else fire(FALLBACK);
+    })
+    .catch(function(){ fire(FALLBACK); });
+}
+</script>
+</body>
+</html>
